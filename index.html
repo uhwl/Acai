@@ -512,10 +512,16 @@
     <!-- JavaScript                      -->
     <!-- ============================== -->
     <script>
+        // =====================================================
+        //  🔧 إعدادات الاتصال بالخادم الخلفي (Backend)
+        //  غيّر هذه القيم حسب عنوان IP الخاص بجهازك ومنفذ Flask
+        // =====================================================
+        const API_HOST = '192.168.8.156';   // ← غيّر هذا إلى عنوان IP الخاص بجهازك
+        const API_PORT = '5000';            // ← المنفذ الذي يعمل عليه Flask
+        const API_PROTOCOL = 'https';       // ← استخدم 'https' أو 'http' حسب إعدادات Flask
 
-            if (window.location.protocol !== 'https:') {
-    window.location.href = 'https://' + window.location.hostname + ':5000' + window.location.pathname + window.location.search;
-}
+        // لا تغير شيء تحت هذا السطر إلا إذا كنت تعرف ما تفعله
+        // =====================================================
 
         (function() {
             // --- عناصر الصفحة ---
@@ -538,15 +544,9 @@
             // =========================================
             function hideWarning() {
                 warningOverlay.style.display = 'none';
-                // بعد إغلاق التحذير، نركز على حقل الإدخال
                 userInput.focus();
             }
-
-            // زر الموافقة يخفي التحذير
             agreeBtn.addEventListener('click', hideWarning);
-
-            // منع إغلاق التحذير بأي طريقة أخرى (لضمان قراءته)
-            // (يمكنك إضافة Esc لمنع الإغلاق، لكننا نتركه كما هو)
 
             // =========================================
             // 2. زر الإعدادات (Toast "قيد الإنشاء")
@@ -741,8 +741,11 @@
                     });
                 }
 
+                // بناء رابط API باستخدام الإعدادات من الأعلى
+                const apiUrl = `${API_PROTOCOL}://${API_HOST}:${API_PORT}/api/chat`;
+
                 try {
-                    const response = await fetch(`https://${window.location.hostname}:5000/api/chat`, {
+                    const response = await fetch(apiUrl, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ message: message }),
@@ -795,7 +798,7 @@
             // تركيز أولي
             userInput.focus();
 
-            console.log('✅ Acai UI جاهزة (مع تحذير + هوية + إعدادات)');
+            console.log('✅ Acai UI جاهزة (نسخة GitHub-ready)');
         })();
     </script>
 
