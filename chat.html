@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Acai - محادثة</title>
+    <style>
+        /* ===== إعادة ضبط عام ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Tahoma', sans-serif;
+            background: #0b0e1a;
+            color: rgba(255, 255, 255, 0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            padding: 20px;
+            direction: rtl;
+        }
+
+        /* ===== حاوية المحادثة ===== */
+        .chat-container {
+            width: 100%;
+            max-width: 720px;
+            background: rgba(255, 255, 255, 0.04);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-radius: 32px;
+            padding: 28px 24px 20px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            display: flex;
+            flex-direction: column;
+            height: 90vh;
+            max-height: 700px;
+            position: relative;
+        }
+
+        /* ===== رأس الصفحة ===== */
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .header h2 {
+            font-size: 26px;
+            font-weight: 600;
+            background: linear-gradient(135deg, #a78bfa, #6c3bff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.3px;
+        }
+
+        .header .badge {
+            font-size: 12px;
+            background: rgba(108, 59, 255, 0.2);
+            color: #a78bfa;
+            padding: 4px 12px;
+            border-radius: 30px;
+            border: 1px solid rgba(108, 59, 255, 0.2);
+            -webkit-text-fill-color: #a78bfa;
+        }
+
+        /* ===== منطقة الرسائل ===== */
+        #messages {
+            flex: 1;
+            overflow-y: auto;
+            padding-left: 4px;
+            padding-right: 4px;
+            margin-bottom: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            scroll-behavior: smooth;
+        }
+
+        #messages::-webkit-scrollbar { width: 4px; }
+        #messages::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.02); border-radius: 10px; }
+        #messages::-webkit-scrollbar-thumb { background: rgba(108, 59, 255, 0.4); border-radius: 10px; }
+
+        .msg {
+            max-width: 85%;
+            padding: 12px 18px;
+            border-radius: 20px;
+            font-size: 15px;
+            line-height: 1.6;
+            word-wrap: break-word;
+            animation: fadeIn 0.25s ease;
+        }
+
+        .user-msg {
+            align-self: flex-start;
+            background: rgba(167, 139, 250, 0.12);
+            border: 1px solid rgba(167, 139, 250, 0.15);
+            color: rgba(255, 255, 255, 0.9);
+            border-bottom-left-radius: 4px;
+        }
+
+        .ai-msg {
+            align-self: flex-end;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            color: rgba(255, 255, 255, 0.85);
+            border-bottom-right-radius: 4px;
+        }
+
+        .ai-msg .thinking { display: inline-flex; align-items: center; gap: 8px; }
+        .ai-msg .thinking .dots::after {
+            content: '...';
+            animation: dots 1.2s steps(3, end) infinite;
+        }
+        @keyframes dots {
+            0% { content: ''; }
+            33% { content: '.'; }
+            66% { content: '..'; }
+            100% { content: '...'; }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ===== زر إيقاف التفكير ===== */
+        .stop-btn {
+            background: rgba(255, 70, 70, 0.15);
+            border: 1px solid rgba(255, 70, 70, 0.25);
+            color: #ff7b7b;
+            padding: 6px 16px;
+            border-radius: 30px;
+            font-size: 13px;
+            cursor: pointer;
+            margin-top: 6px;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            align-self: flex-end;
+        }
+        .stop-btn:hover { background: rgba(255, 70, 70, 0.25); border-color: rgba(255, 70, 70, 0.4); }
+        .stop-btn:active { transform: scale(0.95); }
+
+        /* ===== صندوق الكود (Code Block) ===== */
+        .code-block {
+            background: #0d1117;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            margin: 8px 0 4px 0;
+            overflow: hidden;
+            direction: ltr;
+            text-align: left;
+        }
+        .code-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 14px;
+            background: rgba(255, 255, 255, 0.03);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .code-header .lang-label {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.4);
+            font-family: monospace;
+        }
+        .code-header .save-btn {
+            background: rgba(108, 59, 255, 0.15);
+            border: 1px solid rgba(108, 59, 255, 0.2);
+            color: #a78bfa;
+            padding: 4px 14px;
+            border-radius: 30px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .code-header .save-btn:hover { background: rgba(108, 59, 255, 0.25); border-color: rgba(108, 59, 255, 0.4); }
+        .code-header .save-btn:active { transform: scale(0.95); }
+        .code-content {
+            padding: 12px 16px;
+            margin: 0;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            color: #d4dfff;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            overflow-x: auto;
+            max-height: 300px;
+            overflow-y: auto;
+            background: transparent;
+            direction: ltr;
+            text-align: left;
+        }
+        .code-content::-webkit-scrollbar { width: 4px; height: 4px; }
+        .code-content::-webkit-scrollbar-thumb { background: rgba(108, 59, 255, 0.3); border-radius: 10px; }
+
+        /* ===== رسالة إيقاف التفكير ===== */
+        .stopped-msg {
+            color: rgba(255, 200, 100, 0.7);
+            font-size: 13px;
+            align-self: flex-end;
+            padding: 6px 14px;
+            background: rgba(255, 200, 100, 0.06);
+            border-radius: 30px;
+            border: 1px solid rgba(255, 200, 100, 0.08);
+            animation: fadeIn 0.2s ease;
+        }
+
+        /* ===== منطقة الإدخال ===== */
+        .input-area {
+            display: flex;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 60px;
+            padding: 6px 6px 6px 18px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            transition: border-color 0.3s;
+            margin-top: 4px;
+        }
+        .input-area:focus-within { border-color: rgba(167, 139, 250, 0.2); }
+        #userInput {
+            flex: 1;
+            background: transparent;
+            border: none;
+            padding: 12px 4px;
+            color: rgba(255, 255, 255, 0.75);
+            font-size: 15px;
+            outline: none;
+            min-width: 0;
+            font-family: inherit;
+        }
+        #userInput::placeholder { color: rgba(255, 255, 255, 0.2); font-weight: 300; font-size: 14px; }
+        #sendBtn {
+            background: rgba(108, 59, 255, 0.2);
+            border: none;
+            color: rgba(255, 255, 255, 0.7);
+            padding: 10px 22px;
+            border-radius: 60px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 14px;
+            border: 1px solid rgba(108, 59, 255, 0.1);
+            white-space: nowrap;
+        }
+        #sendBtn:hover { background: rgba(108, 59, 255, 0.3); color: #fff; }
+        #sendBtn:active { transform: scale(0.95); }
+        #sendBtn:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
+
+        /* ===== زر الإعدادات (الترس) ===== */
+        #settingsBtn {
+            position: fixed;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: rgba(255, 255, 255, 0.5);
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            font-size: 26px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #settingsBtn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: #a78bfa;
+            border-color: rgba(108, 59, 255, 0.3);
+            transform: translateY(-50%) rotate(60deg);
+        }
+
+        /* ===== مربع الهوية (أسفل الشاشة) ===== */
+        .identity-box {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 16px 20px;
+            max-width: 340px;
+            z-index: 50;
+            direction: rtl;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+        }
+        .identity-box h4 {
+            color: #a78bfa;
+            font-size: 14px;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .identity-box p {
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 12px;
+            line-height: 1.6;
+            margin: 0;
+        }
+        .identity-box .highlight {
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        /* ===== OVERLAY (نافذة التحذير) ===== */
+        #warningOverlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(6px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            padding: 20px;
+            animation: fadeInOverlay 0.4s ease;
+        }
+        @keyframes fadeInOverlay {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .warning-card {
+            background: rgba(20, 15, 30, 0.95);
+            border: 1px solid rgba(255, 70, 70, 0.3);
+            border-radius: 32px;
+            padding: 40px 36px;
+            max-width: 540px;
+            width: 100%;
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.8);
+            text-align: center;
+        }
+        .warning-card .icon {
+            font-size: 60px;
+            margin-bottom: 16px;
+        }
+        .warning-card h2 {
+            color: #ff7b7b;
+            font-size: 26px;
+            margin-bottom: 16px;
+        }
+        .warning-card .warning-text {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 16px;
+            line-height: 1.8;
+            margin-bottom: 10px;
+        }
+        .warning-card .warning-text strong {
+            color: #ff7b7b;
+        }
+        .warning-card .highlight-box {
+            background: rgba(255, 70, 70, 0.08);
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin: 16px 0 24px;
+            border-right: 3px solid #ff7b7b;
+            text-align: right;
+        }
+        .warning-card .highlight-box p {
+            color: rgba(255, 200, 200, 0.8);
+            font-size: 14px;
+            margin: 0;
+        }
+        .warning-card .agree-btn {
+            background: #6c3bff;
+            color: #fff;
+            border: none;
+            padding: 14px 40px;
+            border-radius: 60px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 6px 20px rgba(108, 59, 255, 0.3);
+        }
+        .warning-card .agree-btn:hover {
+            background: #7f4fff;
+            transform: scale(1.02);
+            box-shadow: 0 10px 30px rgba(108, 59, 255, 0.4);
+        }
+        .warning-card .agree-btn:active { transform: scale(0.95); }
+
+        /* ===== Toast (رسالة قيد الإنشاء) ===== */
+        #toast {
+            visibility: hidden;
+            opacity: 0;
+            background: #1e2538;
+            color: #dce3ff;
+            padding: 14px 28px;
+            border-radius: 60px;
+            font-size: 16px;
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+            transition: opacity 0.35s ease, visibility 0.35s ease;
+            white-space: nowrap;
+            z-index: 1000;
+        }
+        #toast.show {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        /* ===== استجابة للجوال ===== */
+        @media (max-width: 550px) {
+            .chat-container { padding: 16px 12px; height: 95vh; max-height: none; border-radius: 20px; }
+            .header h2 { font-size: 20px; }
+            .msg { font-size: 14px; padding: 10px 14px; max-width: 92%; }
+            .input-area { padding: 4px 4px 4px 12px; }
+            #userInput { font-size: 14px; padding: 10px 2px; }
+            #sendBtn { padding: 8px 16px; font-size: 13px; }
+            .code-content { font-size: 12px; padding: 8px 12px; max-height: 200px; }
+            .warning-card { padding: 30px 20px; }
+            .warning-card h2 { font-size: 22px; }
+            #settingsBtn { width: 40px; height: 40px; font-size: 20px; left: 10px; }
+            .identity-box { max-width: 220px; padding: 12px 14px; bottom: 10px; right: 10px; }
+            .identity-box p { font-size: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ============================== -->
+    <!-- نافذة التحذير (Overlay)        -->
+    <!-- ============================== -->
+    <div id="warningOverlay">
+        <div class="warning-card">
+            <div class="icon">⚠️</div>
+            <h2>تحذير هام جداً</h2>
+            <div class="warning-text">
+                جميع البيانات التي تشاركها مع <strong>Acai</strong> <u>غير مشفرة</u> على هذا الخادم المحلي.
+            </div>
+            <div class="highlight-box">
+                <p>
+                    ❌ <strong>لا تكتب</strong> أي معلومات حساسة، شخصية، أو مهمة (مثل كلمات المرور، أرقام البطاقات، بيانات الهوية، أو أسرار العمل).
+                    <br><br>
+                    أنا حذرتك! ⚠️
+                </p>
+            </div>
+            <button class="agree-btn" id="agreeBtn">✅ موافق، أدخل</button>
+        </div>
+    </div>
+
+    <!-- ============================== -->
+    <!-- زر الإعدادات (الترس)          -->
+    <!-- ============================== -->
+    <button id="settingsBtn" title="الإعدادات">⚙️</button>
+
+    <!-- ============================== -->
+    <!-- مربع الهوية (أسفل اليمين)     -->
+    <!-- ============================== -->
+    <div class="identity-box">
+        <h4>🔹 هوية Acai</h4>
+        <p>
+            <span class="highlight">Acai</span> هو ذكاء اصطناعي محلي صُنع بواسطة <strong>عاصم</strong>.
+            تم بناؤه باستخدام نموذج مفتوح المصدر (تم ضبطه وتحسينه باستخدام تقنيات متقدمة).
+            <br><br>
+            الاسم <span class="highlight">Acai</span> مستوحى من نظام <strong>Acore</strong> (نظام تشغيل كان عاصم يطوره).
+            تم اختصار <strong>Acore</strong> إلى <strong>Ac</strong>، وإضافة <strong>ai</strong> (ذكاء اصطناعي)،
+            ليصبح الاسم <strong>Acai</strong>.
+        </p>
+    </div>
+
+    <!-- ============================== -->
+    <!-- Toast (قيد الإنشاء)            -->
+    <!-- ============================== -->
+    <div id="toast">🛠️ قيد الإنشاء · الإعدادات ستظهر قريباً</div>
+
+    <!-- ============================== -->
+    <!-- حاوية المحادثة الرئيسية        -->
+    <!-- ============================== -->
+    <div class="chat-container">
+
+        <div class="header">
+            <h2>🧠 Acai</h2>
+            <span class="badge">محلي · خاص</span>
+        </div>
+
+        <div id="messages">
+            <div class="msg ai-msg">مرحباً! أنا Acai، كيف أقدر أساعدك؟</div>
+        </div>
+
+        <div class="input-area">
+            <input type="text" id="userInput" placeholder="اكتب رسالتك..." />
+            <button id="sendBtn">إرسال</button>
+        </div>
+
+    </div>
+
+    <!-- ============================== -->
+    <!-- JavaScript                      -->
+    <!-- ============================== -->
+    <script>
+
+            if (window.location.protocol !== 'https:') {
+    window.location.href = 'https://' + window.location.hostname + ':5000' + window.location.pathname + window.location.search;
+}
+
+        (function() {
+            // --- عناصر الصفحة ---
+            const messagesDiv = document.getElementById('messages');
+            const userInput = document.getElementById('userInput');
+            const sendBtn = document.getElementById('sendBtn');
+
+            const warningOverlay = document.getElementById('warningOverlay');
+            const agreeBtn = document.getElementById('agreeBtn');
+
+            const settingsBtn = document.getElementById('settingsBtn');
+            const toast = document.getElementById('toast');
+
+            // --- متغيرات التحكم ---
+            let abortController = null;
+            let isWaiting = false;
+
+            // =========================================
+            // 1. نظام التحذير (Overlay)
+            // =========================================
+            function hideWarning() {
+                warningOverlay.style.display = 'none';
+                // بعد إغلاق التحذير، نركز على حقل الإدخال
+                userInput.focus();
+            }
+
+            // زر الموافقة يخفي التحذير
+            agreeBtn.addEventListener('click', hideWarning);
+
+            // منع إغلاق التحذير بأي طريقة أخرى (لضمان قراءته)
+            // (يمكنك إضافة Esc لمنع الإغلاق، لكننا نتركه كما هو)
+
+            // =========================================
+            // 2. زر الإعدادات (Toast "قيد الإنشاء")
+            // =========================================
+            let toastTimeout = null;
+
+            function showToast(message) {
+                toast.textContent = message || '🛠️ قيد الإنشاء · الإعدادات ستظهر قريباً';
+                toast.classList.add('show');
+                clearTimeout(toastTimeout);
+                toastTimeout = setTimeout(() => {
+                    toast.classList.remove('show');
+                }, 3000);
+            }
+
+            settingsBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                showToast('🛠️ قيد الإنشاء · الإعدادات ستظهر قريباً');
+            });
+
+            // =========================================
+            // 3. وظائف المحادثة (دعم الأكواد، حفظ، إيقاف)
+            // =========================================
+
+            // دالة حفظ الكود
+            function saveCode(content, lang = 'txt') {
+                const extMap = {
+                    'python': 'py', 'powershell': 'ps1', 'bash': 'sh',
+                    'javascript': 'js', 'html': 'html', 'css': 'css',
+                    'java': 'java', 'c': 'c', 'cpp': 'cpp',
+                    'csharp': 'cs', 'go': 'go', 'rust': 'rs',
+                    'php': 'php', 'ruby': 'rb', 'sql': 'sql',
+                    'json': 'json', 'xml': 'xml', 'yaml': 'yml', 'markdown': 'md'
+                };
+                const ext = extMap[lang.toLowerCase()] || 'txt';
+                const filename = `code_${Date.now()}.${ext}`;
+                const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(link.href);
+            }
+
+            // تحليل النص واستخراج الأكواد
+            function formatMessage(text) {
+                const regex = /```(\w*)\n?([\s\S]*?)```/g;
+                let parts = [];
+                let lastIndex = 0;
+                let match;
+
+                while ((match = regex.exec(text)) !== null) {
+                    if (match.index > lastIndex) {
+                        const before = text.substring(lastIndex, match.index);
+                        if (before.trim()) {
+                            parts.push({ type: 'text', content: before });
+                        }
+                    }
+                    const lang = match[1] || 'txt';
+                    const code = match[2].trim();
+                    parts.push({ type: 'code', lang: lang, content: code });
+                    lastIndex = regex.lastIndex;
+                }
+
+                if (lastIndex < text.length) {
+                    const remaining = text.substring(lastIndex);
+                    if (remaining.trim()) {
+                        parts.push({ type: 'text', content: remaining });
+                    }
+                }
+
+                if (parts.length === 0) {
+                    return [{ type: 'text', content: text }];
+                }
+                return parts;
+            }
+
+            // عرض رسالة مع دعم الأكواد
+            function addMessage(text, className) {
+                const container = document.createElement('div');
+                container.className = `msg ${className}`;
+                const parts = formatMessage(text);
+
+                for (const part of parts) {
+                    if (part.type === 'text') {
+                        const span = document.createElement('span');
+                        span.textContent = part.content;
+                        container.appendChild(span);
+                    } else if (part.type === 'code') {
+                        const codeWrapper = document.createElement('div');
+                        codeWrapper.className = 'code-block';
+
+                        const header = document.createElement('div');
+                        header.className = 'code-header';
+
+                        const langLabel = document.createElement('span');
+                        langLabel.className = 'lang-label';
+                        langLabel.textContent = part.lang || 'txt';
+                        header.appendChild(langLabel);
+
+                        const saveBtn = document.createElement('button');
+                        saveBtn.className = 'save-btn';
+                        saveBtn.textContent = '💾 حفظ';
+                        saveBtn.addEventListener('click', function(e) {
+                            e.stopPropagation();
+                            saveCode(part.content, part.lang);
+                        });
+                        header.appendChild(saveBtn);
+                        codeWrapper.appendChild(header);
+
+                        const pre = document.createElement('pre');
+                        pre.className = 'code-content';
+                        pre.textContent = part.content;
+                        codeWrapper.appendChild(pre);
+
+                        container.appendChild(codeWrapper);
+                    }
+                }
+
+                messagesDiv.appendChild(container);
+                messagesDiv.scrollTop = messagesDiv.scrollHeight;
+                return container;
+            }
+
+            // عرض رسالة نصية عادية
+            function addSimpleMessage(text, className) {
+                const div = document.createElement('div');
+                div.className = `msg ${className}`;
+                div.textContent = text;
+                messagesDiv.appendChild(div);
+                messagesDiv.scrollTop = messagesDiv.scrollHeight;
+                return div;
+            }
+
+            function removeLastMessage() {
+                if (messagesDiv.lastElementChild) {
+                    messagesDiv.lastElementChild.remove();
+                }
+            }
+
+            function showStoppedMessage() {
+                const div = document.createElement('div');
+                div.className = 'msg stopped-msg';
+                div.textContent = '🛑 تم إيقاف التفكير';
+                messagesDiv.appendChild(div);
+                messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            }
+
+            // --- إرسال الرسالة ---
+            async function sendMessage() {
+                const message = userInput.value.trim();
+                if (!message || isWaiting) return;
+
+                addMessage(message, 'user-msg');
+                userInput.value = '';
+                userInput.disabled = true;
+                sendBtn.disabled = true;
+
+                // رسالة "جاري التفكير"
+                const thinkingDiv = document.createElement('div');
+                thinkingDiv.className = 'msg ai-msg';
+                thinkingDiv.innerHTML = `
+                    <span class="thinking">
+                        ⏳ جاري التفكير<span class="dots"></span>
+                    </span>
+                    <button class="stop-btn" id="stopThinkingBtn">✖ إيقاف</button>
+                `;
+                messagesDiv.appendChild(thinkingDiv);
+                messagesDiv.scrollTop = messagesDiv.scrollHeight;
+
+                abortController = new AbortController();
+                isWaiting = true;
+
+                const stopBtn = document.getElementById('stopThinkingBtn');
+                if (stopBtn) {
+                    stopBtn.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        if (abortController) {
+                            abortController.abort();
+                            abortController = null;
+                        }
+                        if (thinkingDiv.parentNode) {
+                            thinkingDiv.remove();
+                        }
+                        showStoppedMessage();
+                        isWaiting = false;
+                        userInput.disabled = false;
+                        sendBtn.disabled = false;
+                        userInput.focus();
+                    });
+                }
+
+                try {
+                    const response = await fetch(`https://${window.location.hostname}:5000/api/chat`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ message: message }),
+                        signal: abortController.signal
+                    });
+
+                    if (thinkingDiv.parentNode) {
+                        thinkingDiv.remove();
+                    }
+
+                    if (!response.ok) {
+                        const errorData = await response.json().catch(() => ({}));
+                        throw new Error(errorData.error || `خطأ في الخادم (${response.status})`);
+                    }
+
+                    const data = await response.json();
+                    if (data.error) {
+                        throw new Error(data.error);
+                    }
+
+                    addMessage(data.response || '(رد فارغ)', 'ai-msg');
+
+                } catch (error) {
+                    if (thinkingDiv.parentNode) {
+                        thinkingDiv.remove();
+                    }
+                    if (error.name === 'AbortError') {
+                        // تم الإيقاف يدوياً
+                    } else {
+                        addSimpleMessage(`❌ خطأ: ${error.message}`, 'ai-msg');
+                    }
+                } finally {
+                    isWaiting = false;
+                    userInput.disabled = false;
+                    sendBtn.disabled = false;
+                    abortController = null;
+                    userInput.focus();
+                }
+            }
+
+            // --- أحداث الإدخال ---
+            sendBtn.addEventListener('click', sendMessage);
+            userInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+
+            // تركيز أولي
+            userInput.focus();
+
+            console.log('✅ Acai UI جاهزة (مع تحذير + هوية + إعدادات)');
+        })();
+    </script>
+
+</body>
+</html>
